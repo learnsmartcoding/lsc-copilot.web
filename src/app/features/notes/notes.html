@@ -1,0 +1,115 @@
+ <ngx-sonner-toaster position="top-right" [expand]="true" />
+<div
+  class="w-full"
+  [class.grid]="viewMode === 'grid'"
+  [class.grid-cols-1]="viewMode === 'grid'"
+  [class.sm:grid-cols-2]="viewMode === 'grid'"
+  [class.lg:grid-cols-3]="viewMode === 'grid'"
+  [class.gap-6]="viewMode === 'grid'"
+  [class.flex]="viewMode === 'list'"
+  [class.flex-col]="viewMode === 'list'"
+  [class.space-y-3]="viewMode === 'list'"
+>
+  @for (note of notes; track note.id) {
+
+    <div
+      class="group relative bg-white border border-gray-200 rounded-xl hover:shadow-md hover:border-indigo-300 transition-all duration-200 cursor-pointer overflow-hidden"
+      [class.p-5]="viewMode === 'grid'"
+      [class.p-3]="viewMode === 'list'"
+      (click)="openNote.emit(note)"
+    >
+
+      @if (viewMode === 'grid') {
+        <div class="flex flex-col h-full">
+          <div class="flex justify-between items-start mb-3">
+            <span
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+              [class.bg-pink-100]="note.categoryId % 4 === 0" [class.text-pink-800]="note.categoryId % 4 === 0"
+              [class.bg-blue-100]="note.categoryId % 4 === 1" [class.text-blue-800]="note.categoryId % 4 === 1"
+              [class.bg-green-100]="note.categoryId % 4 === 2" [class.text-green-800]="note.categoryId % 4 === 2"
+              [class.bg-yellow-100]="note.categoryId % 4 === 3" [class.text-yellow-800]="note.categoryId % 4 === 3"
+            >
+              {{ getCategoryName(note.categoryId) }}
+            </span>
+            <span class="text-xs text-gray-400 font-medium">
+              {{ note.createdOn | date:'MMM d' }}
+            </span>
+          </div>
+
+          <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-indigo-600 transition-colors line-clamp-1">
+            {{ note.title }}
+          </h3>
+          <p class="text-sm text-gray-500 line-clamp-3 mb-4 flex-1">
+            {{ note.content }}
+          </p>
+
+          <div class="mt-auto pt-3 border-t border-gray-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+               <div class="w-6 h-6 rounded-full bg-indigo-50 flex items-center justify-center text-[10px] text-indigo-600 font-bold border border-indigo-100">
+                  {{ user?.FirstName?.charAt(0) }}
+               </div>
+               <span class="text-xs text-gray-400">Owner</span>
+            </div>
+            
+            <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button class="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md" 
+                (click)="$event.stopPropagation(); editNote.emit(note)">✏️</button>
+              <button class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md" 
+                (click)="$event.stopPropagation(); deleteNote.emit(note.id)">🗑️</button>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (viewMode === 'list') {
+        <div class="flex items-center gap-4">
+          
+          <div class="shrink-0 w-12 h-12 rounded-lg flex items-center justify-center text-lg font-bold shadow-sm"
+              [class.bg-pink-100]="note.categoryId % 4 === 0" [class.text-pink-600]="note.categoryId % 4 === 0"
+              [class.bg-blue-100]="note.categoryId % 4 === 1" [class.text-blue-600]="note.categoryId % 4 === 1"
+              [class.bg-green-100]="note.categoryId % 4 === 2" [class.text-green-600]="note.categoryId % 4 === 2"
+              [class.bg-yellow-100]="note.categoryId % 4 === 3" [class.text-yellow-600]="note.categoryId % 4 === 3">
+            {{ getCategoryName(note.categoryId).charAt(0) }}
+          </div>
+
+          <div class="flex-1 min-w-0 flex flex-col justify-center">
+            <div class="flex items-center gap-3">
+              <h3 class="text-base font-bold text-gray-900 group-hover:text-indigo-600 truncate transition-colors">
+                {{ note.title }}
+              </h3>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600">
+                {{ getCategoryName(note.categoryId) }}
+              </span>
+            </div>
+            <p class="text-sm text-gray-500 truncate opacity-80 group-hover:opacity-100">
+              {{ note.content }}
+            </p>
+          </div>
+
+          <div class="flex items-center gap-4 sm:gap-6 shrink-0 border-l border-gray-100 pl-4">
+             <div class="hidden sm:flex flex-col items-end text-right">
+                <span class="text-xs font-semibold text-gray-700">{{ note.createdOn | date:'MMM d' }}</span>
+                <span class="text-[10px] text-gray-400">{{ note.createdOn | date:'shortTime' }}</span>
+             </div>
+
+             <div class="flex gap-1">
+                <button 
+                  class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                  title="Edit"
+                  (click)="$event.stopPropagation(); editNote.emit(note)">
+                  ✏️
+                </button>
+                <button 
+                  class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                  title="Delete"
+                  (click)="$event.stopPropagation(); deleteNote.emit(note.id)">
+                  🗑️
+                </button>
+             </div>
+          </div>
+        </div>
+      }
+
+    </div>
+  }
+</div>

@@ -1,0 +1,41 @@
+<ngx-sonner-toaster position="top-right" [expand]="true" richColors  />
+@if (isOpen) {
+  <div class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl p-6 w-full max-w-lg">
+      
+      <h3 class="text-xl font-bold mb-4">
+        {{ noteData.id ? 'Edit Note' : 'New Note' }}
+      </h3>
+
+      <input
+        type="text"
+        [(ngModel)]="noteData.title"
+        placeholder="Title"
+        class="w-full mb-3 px-3 py-2 border rounded-md"
+      />
+
+      <textarea
+        [(ngModel)]="noteData.content"
+        placeholder="Content"
+        class="w-full mb-3 px-3 py-2 border rounded-md"
+        rows="4"
+      ></textarea>
+
+      <select
+        [(ngModel)]="noteData.categoryId"
+        class="w-full mb-3 px-3 py-2 border rounded-md"
+      >
+        <option [ngValue]="0">Select one</option>
+        
+        @for (cat of categories; track cat.id) {
+          <option [ngValue]="cat.id">{{ cat.name }}</option>
+        }
+      </select>
+
+      <div class="flex justify-end gap-3">
+        <button (click)="close.emit()" class="px-4 py-2 rounded-md border">Cancel</button>
+        <button (click)="saveNote()" class="px-4 py-2 rounded-md bg-indigo-600 text-white">Save</button>
+      </div>
+    </div>
+  </div>
+}

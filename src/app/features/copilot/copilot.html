@@ -1,0 +1,265 @@
+<div class="mx-auto max-w-6xl p-4 md:p-6">
+    <!-- Header -->
+    <div class="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="flex items-center gap-3">
+            <div class="grid h-11 w-11 place-items-center rounded-xl bg-neutral-900 text-white font-extrabold">
+                LSC
+            </div>
+            <div>
+                <div class="text-lg font-extrabold tracking-tight">Learn Smart Coding Copilot</div>
+                <div class="text-sm text-neutral-500">
+                    Ask a question → get the best videos to watch (English / Tamil)
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <button
+                class="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold hover:bg-neutral-50 disabled:opacity-60"
+                (click)="copyResults()" [disabled]="!hasResults()">
+                Copy results
+            </button>
+            <button
+                class="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold hover:bg-neutral-50"
+                (click)="clear()">
+                Clear
+            </button>
+        </div>
+    </div>
+
+    <!-- Main grid -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-5">
+        <!-- Ask panel -->
+        <section class="md:col-span-2 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+            <div class="mb-3 text-sm font-extrabold">Ask</div>
+
+            <textarea
+                class="min-h-[170px] w-full resize-y rounded-2xl border border-neutral-200 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-neutral-900/10"
+                [ngModel]="question()" (ngModelChange)="question.set($event)"
+                placeholder="Example: How to deploy Angular app to Azure Web App?&#10;Example: Ollama Llama 3 local setup with Python"></textarea>
+
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-neutral-600">Mode</label>
+                    <select
+                        class="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        [ngModel]="mode()" (ngModelChange)="mode.set($event)">
+                        <option value="recommend_only">Recommend only</option>
+                        <option value="answer_plus_recommend">Answer + recommend (later)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-neutral-600">Language</label>
+                    <select
+                        class="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        [ngModel]="language()" (ngModelChange)="language.set($event)">
+                        <option value="auto">Auto</option>
+                        <option value="en">English</option>
+                        <option value="ta">Tamil</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-neutral-600">Top</label>
+                    <input
+                        class="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-neutral-900/10"
+                        type="number" min="1" max="15" [ngModel]="topK()" (ngModelChange)="topK.set($event)" />
+                </div>
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button
+                    class="rounded-xl bg-neutral-900 px-4 py-2 text-sm font-extrabold text-white hover:bg-neutral-800 disabled:opacity-60"
+                    (click)="submit()" [disabled]="loading()">
+                    <span *ngIf="!loading()">Ask Copilot</span>
+                    <span *ngIf="loading()">Searching…</span>
+                </button>
+
+                <button
+                    class="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold hover:bg-neutral-50"
+                    (click)="setDemoQuestion('How to deploy Angular app to Azure Web App?')">
+                    Demo: Azure
+                </button>
+
+                <button
+                    class="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold hover:bg-neutral-50"
+                    (click)="setDemoQuestion('Ollama Llama 3 local setup with Python')">
+                    Demo: Ollama
+                </button>
+            </div>
+
+            <div *ngIf="error()" class="mt-3 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {{ error() }}
+            </div>
+
+            <div class="mt-3 text-xs text-neutral-500">
+                Tip: Try keywords like <span class="font-semibold">Azure Web App</span>,
+                <span class="font-semibold">AD B2C</span>, <span class="font-semibold">EF Core</span>,
+                <span class="font-semibold">Angular</span>, <span class="font-semibold">Ollama</span>.
+                <div class="mt-4 border-t border-neutral-200 pt-4">
+                    <div class="mb-2 flex items-center justify-between">
+                        <div class="text-sm font-extrabold">History</div>
+                        <div class="text-xs text-neutral-500" *ngIf="historyLoading()">Loading…</div>
+                    </div>
+
+                    <div *ngIf="!historyLoading() && history().length === 0" class="text-sm text-neutral-500">
+                        No history yet. Ask your first question 🙂
+                    </div>
+
+                    <div class="grid gap-2">
+                        <button *ngFor="let h of history()"
+                            class="text-left rounded-xl border border-neutral-200 bg-white p-3 hover:bg-neutral-50"
+                            (click)="runFromHistory(h)" type="button">
+                            <div class="text-sm font-semibold text-neutral-900 line-clamp-2">
+                                {{ h.question }}
+                            </div>
+                            <div class="mt-1 text-xs text-neutral-500">
+                                {{ h.createdAt | date:'short' }} • {{ h.responseMode }} • {{ h.language }}
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Results panel -->
+        <section class="md:col-span-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+            <div class="mb-3 text-sm font-extrabold">Results</div>
+
+            <ng-container *ngIf="response() as res; else emptyState">
+
+                <!-- status chips -->
+                <div class="mb-3 flex flex-wrap gap-2">
+                    <span class="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold">
+                        Mode: {{ res.modeUsed }}
+                    </span>
+                    <span class="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold">
+                        Language: {{ res.languageUsed }}
+                    </span>
+                    <span class="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold">
+                        Videos: {{ res.recommendations.length }}
+                    </span>
+                    <span *ngIf="res.citations?.length"
+                        class="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold">
+                        Sources: {{ res.citations?.length }}
+                    </span>
+                </div>
+
+                <!-- ⚠️ Low-confidence warning -->
+                <div *ngIf="res.answer?.includes('not enough information')"
+                    class="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                    I couldn’t find strong content for this question in the indexed videos.
+                    Try different keywords (example: “Azure DevOps pipeline”, “Azure Web App”, “Angular deploy”).
+                </div>
+
+                <!-- Answer -->
+                <div *ngIf="res.answer" class="mb-4 rounded-2xl border border-neutral-200 bg-white p-4">
+                    <div class="mb-2 flex items-center justify-between">
+                        <div class="text-xs font-extrabold text-neutral-700">Answer</div>
+
+                        <button *ngIf="res.citations?.length"
+                            class="rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-neutral-50"
+                            type="button" (click)="showSources.set(!showSources())">
+                            {{ showSources() ? 'Hide sources' : 'Show sources' }}
+                        </button>
+                    </div>
+
+                    <div class="text-sm leading-relaxed text-neutral-900 whitespace-pre-line">
+                        {{ res.answer }}
+                    </div>
+
+                    <!-- Sources / Citations (collapsible) -->
+                    <div *ngIf="showSources() && res.citations?.length"
+                        class="mt-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-3">
+                        <div class="mb-2 text-xs font-extrabold text-neutral-700">Sources</div>
+
+                        <div class="grid gap-2">
+                            <div *ngFor="let c of res.citations"
+                                class="rounded-xl border border-neutral-200 bg-white p-3 hover:bg-neutral-50">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span
+                                        class="rounded-lg bg-neutral-900 px-2 py-1 text-[11px] font-extrabold text-white">
+                                        [{{ c.id }}]
+                                    </span>
+
+                                    <a class="text-sm font-extrabold text-neutral-900 hover:underline" [href]="c.url"
+                                        target="_blank" rel="noopener noreferrer">
+                                        {{ c.title }}
+                                    </a>
+
+                                    <span class="text-xs text-neutral-400">•</span>
+                                    <span class="text-xs text-neutral-500">Score: {{ c.score }}</span>
+                                </div>
+
+                                <div class="mt-2 text-sm text-neutral-700">
+                                    {{ c.snippet }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- recommendations -->
+                <div class="grid gap-3">
+                    <article *ngFor="let v of res.recommendations; let i=index; trackBy: trackByVideoId"
+                        class="group grid cursor-pointer grid-cols-1 gap-3 rounded-2xl border border-neutral-200 p-3 hover:bg-neutral-50 md:grid-cols-[160px_1fr_auto]"
+                        (click)="openVideo(v)" role="button" tabindex="0">
+
+
+                        <div class="relative">
+                            <img class="h-[92px] w-full rounded-xl object-cover bg-neutral-100 md:w-[160px]"
+                                [src]="v.thumbnailUrl" [alt]="v.title" loading="lazy" />
+
+                            <span *ngIf="i === 0"
+                                class="absolute left-2 top-2 rounded-full bg-neutral-900/90 px-2.5 py-1 text-[11px] font-extrabold text-white shadow-sm ring-1 ring-white/20">
+                                Watch first
+                            </span>
+                        </div>
+
+
+
+                        <div>
+                            <div class="text-sm font-extrabold leading-snug text-neutral-900">
+                                {{ v.title }}
+                            </div>
+                            <!-- <span *ngIf="i === 0"
+                                class="rounded-full border border-neutral-200 bg-neutral-50 px-2 py-1 text-[11px] font-extrabold text-neutral-900">
+                                Watch first
+                            </span> -->
+                            <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+                                <span>{{ v.publishedAt | date: 'mediumDate' }}</span>
+                                <span class="text-neutral-300">•</span>
+                                <span>Score: {{ v.score }}</span>
+                            </div>
+                            <div class="mt-2 text-sm text-neutral-700">
+                                {{ v.why }}
+                            </div>
+                        </div>
+
+                        <div class="hidden items-center md:flex">
+                            <span class="text-sm font-extrabold text-neutral-600 group-hover:text-neutral-900">
+                                Open ↗
+                            </span>
+                        </div>
+                    </article>
+                </div>
+
+            </ng-container>
+
+
+            <ng-template #emptyState>
+                <div class="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center">
+                    <div class="text-sm font-extrabold text-neutral-900">No results yet</div>
+                    <div class="mt-1 text-sm text-neutral-500">Ask a question to see recommended videos here.</div>
+                </div>
+            </ng-template>
+        </section>
+    </div>
+
+    <div class="mt-5 flex flex-col gap-1 text-xs text-neutral-500 md:flex-row md:justify-between">
+        <div>Backend: <code class="rounded bg-neutral-100 px-1.5 py-0.5">/api/copilot/query</code></div>
+        <div>Next upgrades: embeddings + transcripts + citations + streaming</div>
+    </div>
+</div>
